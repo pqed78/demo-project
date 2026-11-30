@@ -1,12 +1,5 @@
 @AGENTS.md
 
-## 명령어
-
-- `npm run dev`: 개발 서버. `127.0.0.1:3000`에만 바인딩된다.
-- 변경 후 검증: `npm run lint`와 `npx tsc --noEmit`. 테스트 스크립트와 CI는 없다.
-- API 직접 확인(dev 서버 실행 중): `curl -F file=@fixtures/sample-chat.csv http://127.0.0.1:3000/api/analyze`
-  Ollama와 모델이 준비돼 있어야 하고, 응답까지 30~40초 걸린다.
-
 ## 코드 규칙
 
 - 결과 스키마는 `lib/schema.ts`에만 정의한다. Ollama `format`과 응답 검증이 모두 이 스키마에서 나오므로 JSON Schema나 타입을 따로 만들지 않는다.
@@ -26,5 +19,5 @@
 
 - `npm run check`(lint + 타입 체크 + 테스트, 약 2초)가 기본 검사다. Claude가 작업을 끝낼 때 Stop 훅(`.claude/hooks/check-on-stop.sh`)이 자동으로 돌리고, 실패하면 고칠 때까지 끝내지 못한다.
 - PR은 GitHub Actions CI(`.github/workflows/ci.yml`)에서 check와 빌드를 통과해야 `main`에 머지된다.
-- 프롬프트, 모델, `route.ts`를 바꾸면 실제 Ollama로 샘플 CSV를 돌려 결과도 확인한다(CI에서는 못 돌림).
+- 프롬프트, 모델, `route.ts`를 바꾸면 실제 Ollama로 샘플 CSV를 돌려 결과도 확인한다(CI에서는 못 돌림). dev 서버를 띄운 뒤 `curl -F file=@fixtures/sample-chat.csv http://127.0.0.1:3000/api/analyze`로 확인하며, 응답까지 30~40초 걸린다.
 - 푸시하기 전에 대상 PR이 아직 열려 있는지 확인한다(`gh pr view`).
