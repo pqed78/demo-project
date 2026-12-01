@@ -21,5 +21,6 @@
 
 - `npm run check`(lint + 문서 경로 + 타입 체크 + 테스트, 약 2초)가 기본 검사다. 문서에 적힌 경로가 없으면 실패하므로, 파일을 옮기거나 지우면 문서도 함께 고친다. Claude가 작업을 끝낼 때 Stop 훅(`.claude/hooks/check-on-stop.sh`)이 자동으로 돌리고, 실패하면 고칠 때까지 끝내지 못한다.
 - PR은 GitHub Actions CI(`.github/workflows/ci.yml`)에서 check와 빌드를 통과해야 `main`에 머지된다.
+- PR을 열거나 푸시할 때마다 Claude가 리뷰 코멘트를 단다(`.github/workflows/claude-review.yml`, 구독 토큰 secret `CLAUDE_CODE_OAUTH_TOKEN`). 드래프트·포크 PR은 건너뛴다. 참고용이라 머지 조건이 아니다.
 - 프롬프트, 모델, `route.ts`를 바꾸면 실제 Ollama로 `npm run eval`(약 1분)을 돌리고, 새 결과 파일(`evals/results/`)을 같은 PR에 커밋한다(CI에서는 못 돌림). 기준은 [evals/README.md](evals/README.md). 화면까지 볼 때는 dev 서버를 띄운 뒤 `curl -F file=@fixtures/sample-chat.csv http://127.0.0.1:3000/api/analyze`로 확인하며, 응답까지 30~40초 걸린다.
 - 푸시하기 전에 대상 PR이 아직 열려 있는지 확인한다(`gh pr view`).
