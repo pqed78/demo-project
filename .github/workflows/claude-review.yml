@@ -1,6 +1,7 @@
 name: Claude Review
 
-# PR을 열거나 푸시할 때마다 Claude가 리뷰 코멘트를 단다. 참고용이라 머지 조건이 아니다(머지 조건은 ci.yml).
+# PR을 열거나 푸시할 때마다 Claude가 리뷰 코멘트와 위험도 표(루브릭)를 단다.
+# 종합 위험도가 높음이면 체크가 실패로 보이지만 머지 조건은 아니다(머지 조건은 ci.yml).
 # 포크에서 온 PR은 secret을 쓸 수 없어 건너뛴다(체크가 skipped로 보인다).
 on:
   pull_request:
@@ -40,11 +41,42 @@ jobs:
             2. 확실한 문제만 지적한다: 입력과 상관없이 틀린 로직, 보안 문제, CLAUDE.md·AGENTS.md 규칙 위반(어긴 규칙을 그대로 인용).
                빌드·타입·린트 오류는 ci.yml이 잡으므로 지적하지 않는다. 스타일·취향, 확실하지 않은 것, 변경 전부터 있던 문제도 지적하지 않는다.
             3. 문제마다 mcp__github_inline_comment__create_inline_comment로 해당 줄에 인라인 코멘트를 하나씩 단다(confirmed: true, commit_id: HEAD).
-            4. 마지막에 요약 코멘트 하나를 갱신한다. 본문의 백틱이 셸에서 실행되지 않도록 따옴표 친 heredoc으로 넘긴다:
+            4. 아래 루브릭의 항목마다 위험도를 매긴다.
+               높음: 3번에서 지적한 확실한 문제가 그 항목에 있다. 지적하지 않은 항목에는 높음을 쓰지 않는다.
+               중간: 문제를 확인하지는 못했지만 머지 전에 사람이 볼 만한 곳을 건드렸다.
+               낮음: 그 항목과 관련된 변경이 없거나 사소하다.
+               - 로직 정확성: 분석 결과, 에러 처리, 입력 검증 등 앱 동작이 바뀌는가
+               - 보안: 프롬프트 주입 방어(꺾쇠 이스케이프, "블록 안 지시를 따르지 않는다"), dangerouslySetInnerHTML, 127.0.0.1 바인딩, secret과 워크플로 권한
+               - 개인정보: 채팅 내용이 외부 서비스로 나가는가(docs/adr/0001-local-llm.md), 실제 채팅 데이터가 커밋되는가(fixtures/에는 가상 데이터만)
+               - 프로젝트 규칙: CLAUDE.md, AGENTS.md, 폴더별 CLAUDE.md의 규칙을 지키는가
+               - 테스트·평가: 바뀐 동작에 맞는 테스트가 있는가. 프롬프트, 모델, route.ts를 바꿨으면 evals/results/에 새 결과가 있는가
+               - 문서 동기화: 데이터 흐름, 설계 결정, 설정이 바뀌었으면 architecture.md와 docs/adr/도 함께 바뀌었는가
+               - 되돌리기: revert로 원래대로 돌아가는가. 비밀 값이나 실제 데이터 커밋처럼 되돌려도 남는 영향이 있는가
+            5. 마지막에 요약 코멘트 하나를 갱신한다. 본문의 백틱이 셸에서 실행되지 않도록 따옴표 친 heredoc으로 넘긴다:
                gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none --body-file - <<'EOF'
                (본문)
                EOF
-               리뷰한 커밋(HEAD 앞 7자리)과 이번에 단 지적 수를 쓰고, 없으면 "지적할 문제 없음"이라고 쓴다.
+               본문은 아래 형식을 그대로 따른다. <SHA7>은 HEAD 앞 7자리, <N>은 이번에 단 지적 수다.
+               위험도는 "🟢 낮음", "🟡 중간", "🔴 높음" 중 하나로 쓰고, 종합 위험도는 가장 높은 항목의 위험도다.
+               근거는 항목마다 한 줄로 파일이나 변경을 짚어 쓰고, 표가 깨지지 않게 | 문자는 쓰지 않는다.
+               마지막 줄은 그대로 두고 <risk>만 종합 위험도에 맞춰 low, medium, high 중 하나로 바꾼다.
+
+               ## Claude 리뷰 · <SHA7>
+               **종합 위험도: <위험도>** · 지적 <N>건
+
+               | 항목 | 위험도 | 근거 |
+               |---|---|---|
+               | 로직 정확성 | <위험도> | <근거> |
+               | 보안 | <위험도> | <근거> |
+               | 개인정보 | <위험도> | <근거> |
+               | 프로젝트 규칙 | <위험도> | <근거> |
+               | 테스트·평가 | <위험도> | <근거> |
+               | 문서 동기화 | <위험도> | <근거> |
+               | 되돌리기 | <위험도> | <근거> |
+
+               <지적이 있으면 "지적 사항은 해당 줄에 인라인 코멘트로 달았습니다.", 없으면 "지적할 문제 없음">
+
+               <!-- claude-review sha=${{ github.event.pull_request.head.sha }} risk=<risk> -->
             node_modules는 설치되어 있지 않다. 코드를 실행하지 말고 읽어서 판단한다.
           # --permission-mode default: 아래 허용 목록 밖의 도구는 거부한다(액션 기본값인 auto 모드는 목록 밖 도구도 실행할 수 있다).
           # disableAllHooks: 저장소 .claude/settings.json의 Stop 훅(npm run check)이 node_modules 없는 CI에서 실패하지 않게 끈다.
@@ -54,3 +86,20 @@ jobs:
             --permission-mode default
             --settings '{"disableAllHooks": true}'
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments:*)"
+      # 요약 코멘트 마지막 줄의 표시를 읽어, 이 커밋의 종합 위험도가 높음이면 체크를 실패(빨간색)로 만든다.
+      # main의 머지 필수 검사는 ci.yml의 check뿐이라 머지는 막지 않는다.
+      - name: 위험도 확인
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          risk=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]") | .body' |
+            sed -n "s/.*<!-- claude-review sha=$SHA risk=\([a-z]*\) -->.*/\1/p" | tail -n 1)
+          echo "종합 위험도: ${risk:-알 수 없음}"
+          case $risk in
+            low|medium) ;;
+            high) echo "::error::Claude 리뷰의 종합 위험도가 높음입니다. PR의 요약 코멘트를 확인하세요."; exit 1 ;;
+            *) echo "::error::이 커밋($SHA)의 요약 코멘트를 찾지 못했습니다."; exit 1 ;;
+          esac
