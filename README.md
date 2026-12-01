@@ -10,7 +10,8 @@ ollama pull qwen3.8:27b-mlx       # 기본 모델 (다른 모델은 .env.local�
 cp .env.example .env.local        # 처음 한 번
 npm install
 npm run dev                       # http://localhost:3000
-npm run check                     # lint + 타입 체크 + 테스트 (약 2초, Ollama 불필요)
+npm run check                     # lint + 문서 경로 + 타입 체크 + 테스트 (약 2초, Ollama 불필요)
+npm run eval                      # 실제 Ollama로 프롬프트 평가 (약 1분)
 ```
 
 `fixtures/sample-chat.csv`로 바로 테스트할 수 있습니다.
@@ -18,3 +19,5 @@ npm run check                     # lint + 타입 체크 + 테스트 (약 2초, 
 ## 문서
 
 - [architecture.md](architecture.md): 데이터 흐름, 구성 요소, 설계 결정, 보안, 알려진 한계
+- [docs/adr/](docs/adr/): 설계 결정별 배경과 대가
+- [evals/README.md](evals/README.md): 실제 모델로 돌리는 평가 케이스와 채점 기준

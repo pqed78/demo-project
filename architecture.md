@@ -35,6 +35,8 @@ API 라우트: 조각 이어 붙이기 → JSON.parse → zod 스키마 검증
 | `app/layout.tsx`, `app/globals.css` | 공통 레이아웃. 라이트 모드 고정 |
 | `fixtures/sample-chat.csv` | 테스트용 샘플 채팅 (가상의 멤버 이름) |
 | `app/api/analyze/route.test.ts` | API 라우트 테스트(Vitest). fetch를 가짜로 바꿔 Ollama 없이 실행 |
+| `evals/` | 실제 Ollama로 돌리는 프롬프트 평가(`npm run eval`). CI에서는 돌지 않음 |
+| `scripts/check-doc-paths.mjs` | 문서(*.md)에 적힌 경로가 실제로 있는지 검사. `npm run check`에 포함 |
 | `.env.example` | 환경변수 템플릿 |
 
 ## 결과 스키마
@@ -56,12 +58,14 @@ API 라우트: 조각 이어 붙이기 → JSON.parse → zod 스키마 검증
 
 ## 설계 결정
 
-- **로컬 LLM:** 멤버들의 대화와 닉네임이 외부 서비스로 나가지 않는다. 대신 응답이 느리다(샘플 기준 약 30~40초).
-- **CSV를 파싱하지 않음:** 모델이 CSV 원문을 직접 읽는다. 코드가 줄고 따옴표·줄바꿈 처리를 신경 쓸 필요가 없다. 대신 컬럼 검증은 하지 않는다.
-- **스키마 하나로 출력 지정과 검증:** zod 스키마를 JSON Schema로 바꿔 Ollama에 넘기고, 응답도 같은 스키마로 검증한다.
-- **스트리밍 응답:** `stream: false`면 생성이 끝날 때까지 헤더가 오지 않아 Node fetch의 기본 300초 타임아웃에 걸릴 수 있다.
-- **64KB 제한:** 한국어 채팅 CSV는 약 2.8바이트당 1토큰(실측)이라 64KB ≈ 23k 토큰이다. MLX 모델은 `num_ctx`를 넘겨도 잘렸다는 신호를 주지 않아서, 입력 크기로 미리 막는다.
-- **저장 없음:** 업로드한 CSV와 결과는 메모리에서만 쓰고 버린다.
+한 줄 요약이다. 배경과 대가는 `docs/adr/`의 결정별 파일에 있다.
+
+- [로컬 LLM](docs/adr/0001-local-llm.md): 대화가 외부 서비스로 나가지 않는다. 대신 응답이 느리다(샘플 기준 약 30~40초).
+- [CSV를 파싱하지 않음](docs/adr/0002-no-csv-parsing.md): 모델이 원문을 직접 읽는다. 대신 컬럼 검증은 하지 않는다.
+- [스키마 하나로 출력 지정과 검증](docs/adr/0003-one-schema.md): zod 스키마를 Ollama `format`과 응답 검증에 함께 쓴다.
+- [스트리밍 응답](docs/adr/0004-streaming.md): Node fetch의 기본 300초 타임아웃을 피한다.
+- [64KB 제한](docs/adr/0005-64kb-limit.md): 32k 컨텍스트 안에 들어가게 입력 크기로 미리 막는다.
+- [저장 없음](docs/adr/0006-no-storage.md): 업로드한 CSV와 결과는 메모리에서만 쓰고 버린다.
 
 ## 보안
 
@@ -73,6 +77,6 @@ API 라우트: 조각 이어 붙이기 → JSON.parse → zod 스키마 검증
 ## 알려진 한계
 
 - 64KB가 넘는 채팅은 처리하지 못한다. 처리하려면 나눠서 요약한 뒤 합치는 방식이 필요하다.
-- 근거 인용(`evidence`)이 원문에 실제로 있는지 검증하지 않는다.
+- 근거 인용(`evidence`)이 원문에 실제로 있는지 앱은 검증하지 않는다. 평가(`evals/`)에서만 잰다.
 - CSV 헤더(`Date,User,Message`)를 검증하지 않는다.
-- 테스트는 API 라우트 하나만 있다. 화면 테스트와 실제 Ollama로 돌리는 테스트는 없다.
+- 테스트는 API 라우트 하나만 있고 화면 테스트는 없다. 실제 Ollama 평가(`npm run eval`)는 CI에서 돌지 않는다.

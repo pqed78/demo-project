@@ -1,5 +1,5 @@
 #!/bin/sh
-# Claude가 한 턴을 끝낼 때 npm run check(lint + 타입 체크 + 테스트, 약 2초)를 돌린다.
+# Claude가 한 턴을 끝낼 때 npm run check(lint + 문서 경로 + 타입 체크 + 테스트, 약 2초)를 돌린다.
 # 실패하면 exit 2로 끝내지 못하게 막고, 실패 내용을 Claude에게 돌려줘서 고치게 한다.
 input=$(cat)
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0

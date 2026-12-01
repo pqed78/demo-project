@@ -7,9 +7,11 @@
     "build": "next build",
     "start": "next start -H 127.0.0.1",
     "lint": "eslint",
+    "lint:docs": "node scripts/check-doc-paths.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run lint && npm run typecheck && npm test"
+    "check": "npm run lint && npm run lint:docs && npm run typecheck && npm test",
+    "eval": "vitest run --config evals/vitest.config.mts"
   },
   "dependencies": {
     "next": "16.4.6",

@@ -19,5 +19,5 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run check # lint + 타입 체크 + 테스트 (Ollama 불필요)
+      - run: npm run check # lint + 문서 경로(lint:docs) + 타입 체크 + 테스트 (Ollama 불필요)
       - run: npm run build
