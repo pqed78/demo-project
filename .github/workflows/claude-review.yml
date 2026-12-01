@@ -28,6 +28,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }} # Claude GitHub App 없이 이 워크플로 권한으로 코멘트
+          show_full_output: true # 임시: 실패 원인 확인용. 확인 후 제거
           prompt: |
             REPO: ${{ github.repository }}
             PR: ${{ github.event.pull_request.number }}
